@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyDock — Studieproductiviteit</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobiele header -->
+    <header class="mobile-header">
+      <div class="brand">
+        <span class="brand-icon">◈</span>
+        <span class="brand-name">StudyDock</span>
+      </div>
+      <button id="mobileMenuBtn" class="icon-btn" aria-label="Menu openen">☰</button>
+    </header>
+
+    <!-- Zijbalk navigatie -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <span class="brand-icon">◈</span>
+          <span class="brand-name">StudyDock</span>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Menu sluiten">✕</button>
+      </div>
+
+      <nav class="nav-menu" aria-label="Hoofdnavigatie">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">⌂</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="planner">
+          <span class="nav-icon">☑</span>
+          <span>Planner</span>
+        </button>
+        <button class="nav-item" data-view="grades">
+          <span class="nav-icon">★</span>
+          <span>Puntenboek</span>
+        </button>
+        <button class="nav-item" data-view="focus">
+          <span class="nav-icon">⏱</span>
+          <span>Focus</span>
+        </button>
+        <button class="nav-item" data-view="library">
+          <span class="nav-icon">▤</span>
+          <span>Bibliotheek</span>
+        </button>
+        <button class="nav-item" data-view="stats">
+          <span class="nav-icon">◔</span>
+          <span>Statistieken</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-icon">⚙</span>
+          <span>Instellingen</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="storage-badge">
+          <span class="dot"></span>
+          <span>Lokaal opgeslagen</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Hoofdinhoud -->
+    <main class="main-content">
+      <!-- Toast meldingen -->
+      <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+      <!-- 1. DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <div class="view-header">
+          <div>
+            <h1 id="welcomeHeading">Welkom terug!</h1>
+            <p id="currentDateText" class="subtitle"></p>
+          </div>
+          <div class="quick-actions">
+            <button class="btn btn-primary" data-quick="new-task">+ Nieuwe taak</button>
+            <button class="btn btn-secondary" data-quick="start-focus">▶ Start focus</button>
+            <button class="btn btn-secondary" data-quick="new-grade">+ Cijfer toevoegen</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <span class="kpi-label">Openstaande taken</span>
+            <strong id="kpiOpenTasks" class="kpi-value">0</strong>
+            <span id="kpiCompletedSub" class="kpi-sub">0 voltooid</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Geplande studie-uren vandaag</span>
+            <strong id="kpiTodayHours" class="kpi-value">0.0 u</strong>
+            <span id="kpiFocusTodaySub" class="kpi-sub">0 min gefocust vandaag</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Algemene studievoortgang</span>
+            <strong id="kpiProgressPercent" class="kpi-value">0%</strong>
+            <div class="progress-bar-bg">
+              <div id="kpiProgressBar" class="progress-bar-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Algemeen gemiddelde</span>
+            <strong id="kpiOverallAvg" class="kpi-value">-</strong>
+            <span id="kpiSubjectCountSub" class="kpi-sub">0 vakken actief</span>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>Aankomende deadlines</h2>
+              <button class="link-btn" data-nav-target="planner">Alles bekijken →</button>
+            </div>
+            <div id="dashboardDeadlinesList" class="stack-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Taken voor vandaag &amp; prioriteit</h2>
+              <button class="link-btn" data-nav-target="planner">Naar planner →</button>
+            </div>
+            <div id="dashboardTasksList" class="stack-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PLANNER -->
+      <section id="view-planner" class="view">
+        <div class="view-header">
+          <div>
+            <h1>Planner</h1>
+            <p class="subtitle">Beheer je huiswerk, toetsen en studiedoelen.</p>
+          </div>
+          <button id="toggleTaskFormBtn" class="btn btn-primary">+ Taak toevoegen</button>
+        </div>
+
+        <!-- Taak formulier (Aanmaken & Bewerken) -->
+        <div id="taskFormCard" class="card form-card hidden">
+          <h2 id="taskFormTitle">Nieuwe taak</h2>
+          <form id="taskForm" novalidate>
+            <input type="hidden" id="taskId">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="taskTitle">Titel *</label>
+                <input type="text" id="taskTitle" placeholder="Bijv. Hoofdstuk 4 samenvatten" required>
+              </div>
+              <div class="form-group">
+                <label for="taskSubject">Vak *</label>
+                <input type="text" id="taskSubject" list="subjectSuggestions" placeholder="Bijv. Wiskunde" required>
+              </div>
+              <div class="form-group">
+                <label for="taskDeadline">Deadline *</label>
+                <input type="date" id="taskDeadline" required>
+              </div>
+              <div class="form-group">
+                <label for="taskDuration">Geplande duur (uren)</label>
+                <input type="number" id="taskDuration" step="0.5" min="0" max="24" value="1">
+              </div>
+              <div class="form-group">
+                <label for="taskPriority">Prioriteit</label>
+                <select id="taskPriority">
+                  <option value="Laag">Laag</option>
+                  <option value="Normaal" selected>Normaal</option>
+                  <option value="Hoog">Hoog</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="taskStatus">Status</label>
+                <select id="taskStatus">
+                  <option value="Te doen">Te doen</option>
+                  <option value="Bezig">Bezig</option>
+                  <option value="Voltooid">Voltooid</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Opslaan</button>
+              <button type="button" id="cancelTaskFormBtn" class="btn btn-ghost">Annuleren</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Filters -->
+        <div class="card filter-bar">
+          <div class="filter-group">
+            <label for="filterTaskSubject">Filter op vak:</label>
+            <select id="filterTaskSubject">
+              <option value="ALL">Alle vakken</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filterTaskStatus">Filter op status:</label>
+            <select id="filterTaskStatus">
+              <option value="ALL">Alle statussen</option>
+              <option value="Te doen">Te doen</option>
+              <option value="Bezig">Bezig</option>
+              <option value="Voltooid">Voltooid</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="plannerTasksContainer" class="task-list"></div>
+      </section>
+
+      <!-- 3. PUNTENBOEK -->
+      <section id="view-grades" class="view">
+        <div class="view-header">
+          <div>
+            <h1>Puntenboek</h1>
+            <p class="subtitle">Houd je cijfers bij en bereken automatisch je gewogen gemiddelde.</p>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <!-- Vak toevoegen -->
+          <div class="card">
+            <h2>Vak toevoegen</h2>
+            <form id="subjectForm" novalidate>
+              <div class="form-group">
+                <label for="newSubjectName">Naam van het vak *</label>
+                <input type="text" id="newSubjectName" placeholder="Bijv. Biologie" required>
+              </div>
+              <div class="form-group">
+                <label for="newSubjectGoal">Streefcijfer (optioneel, bijv. 7.5 of 75%)</label>
+                <input type="number" id="newSubjectGoal" step="0.1" min="0" max="100" placeholder="7.5">
+              </div>
+              <button type="submit" class="btn btn-primary">Vak toevoegen</button>
+            </form>
+          </div>
+
+          <!-- Toets / opdracht toevoegen -->
+          <div class="card">
+            <h2>Toets of opdracht toevoegen</h2>
+            <form id="gradeForm" novalidate>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="gradeSubjectSelect">Vak *</label>
+                  <select id="gradeSubjectSelect" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="gradeTitle">Titel toets/opdracht *</label>
+                  <input type="text" id="gradeTitle" placeholder="Bijv. Repetitie H2" required>
+                </div>
+                <div class="form-group">
+                  <label for="gradeScore">Behaalde punten *</label>
+                  <input type="number" id="gradeScore" step="0.1" min="0" placeholder="Bijv. 16.5" required>
+                </div>
+                <div class="form-group">
+                  <label for="gradeMax">Maximumscore *</label>
+                  <input type="number" id="gradeMax" step="0.1" min="0.1" value="20" required>
+                </div>
+                <div class="form-group">
+                  <label for="gradeWeight">Weging *</label>
+                  <input type="number" id="gradeWeight" step="0.1" min="0.1" value="1" required>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Resultaat opslaan</button>
+            </form>
+          </div>
+        </div>
+
+        <div id="subjectsOverviewContainer" class="subjects-grid"></div>
+      </section>
+
+      <!-- 4. FOCUS -->
+      <section id="view-focus" class="view">
+        <div class="view-header">
+          <div>
+            <h1>Focus Timer</h1>
+            <p class="subtitle">Werk geconcentreerd in afgebakende studieblokken.</p>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card timer-card">
+            <div class="timer-settings-row">
+              <div class="form-group">
+                <label for="focusDurationInput">Sessieduur (minuten)</label>
+                <input type="number" id="focusDurationInput" min="1" max="180" value="25">
+              </div>
+              <div class="form-group">
+                <label for="focusSubjectSelect">Vak / Onderwerp</label>
+                <input type="text" id="focusSubjectSelect" list="subjectSuggestions" placeholder="Algemeen studeren">
+              </div>
+            </div>
+
+            <div class="preset-pills">
+              <button type="button" class="pill-btn" data-minutes="15">15 min</button>
+              <button type="button" class="pill-btn active" data-minutes="25">25 min</button>
+              <button type="button" class="pill-btn" data-minutes="45">45 min</button>
+              <button type="button" class="pill-btn" data-minutes="60">60 min</button>
+            </div>
+
+            <div class="timer-display-wrapper">
+              <div id="timerDisplay" class="timer-display">25:00</div>
+              <span id="timerStatusLabel" class="timer-status">Klaar om te starten</span>
+            </div>
+
+            <div class="timer-controls">
+              <button id="startTimerBtn" class="btn btn-primary">▶ Start</button>
+              <button id="pauseTimerBtn" class="btn btn-secondary" disabled>❚❚ Pauze</button>
+              <button id="resetTimerBtn" class="btn btn-ghost">↺ Reset</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Voltooide focussessies</h2>
+              <span id="totalFocusBadge" class="badge">0 min totaal</span>
+            </div>
+            <div id="focusSessionsList" class="stack-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. BIBLIOTHEEK -->
+      <section id="view-library" class="view">
+        <div class="view-header">
+          <div>
+            <h1>Bibliotheek</h1>
+            <p class="subtitle">Bewaar je eigen samenvattingen, formules en handige links per vak.</p>
+          </div>
+          <button id="toggleResourceFormBtn" class="btn btn-primary">+ Materiaal toevoegen</button>
+        </div>
+
+        <div id="resourceFormCard" class="card form-card hidden">
+          <h2>Nieuw studiemateriaal</h2>
+          <form id="resourceForm" novalidate>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="resourceTitle">Titel *</label>
+                <input type="text" id="resourceTitle" placeholder="Bijv. Samenvatting Tweede Wereldoorlog" required>
+              </div>
+              <div class="form-group">
+                <label for="resourceSubject">Vak / Categorie *</label>
+                <input type="text" id="resourceSubject" list="subjectSuggestions" placeholder="Bijv. Geschiedenis" required>
+              </div>
+              <div class="form-group">
+                <label for="resourceLink">Link / URL (optioneel)</label>
+                <input type="url" id="resourceLink" placeholder="https://...">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="resourceNotes">Notities of samenvatting *</label>
+              <textarea id="resourceNotes" rows="4" placeholder="Schrijf hier je begrippen, formules of korte uitleg..." required></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Opslaan in bibliotheek</button>
+              <button type="button" id="cancelResourceFormBtn" class="btn btn-ghost">Annuleren</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card filter-bar">
+          <div class="filter-group grow">
+            <label for="librarySearchInput">Zoeken:</label>
+            <input type="search" id="librarySearchInput" placeholder="Zoek op titel, inhoud of vak...">
+          </div>
+          <div class="filter-group">
+            <label for="libraryCategoryFilter">Categorie:</label>
+            <select id="libraryCategoryFilter">
+              <option value="ALL">Alle vakken</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="libraryGrid" class="library-grid"></div>
+      </section>
+
+      <!-- 6. STATISTIEKEN -->
+      <section id="view-stats" class="view">
+        <div class="view-header">
+          <div>
+            <h1>Statistieken</h1>
+            <p class="subtitle">Inzicht in je studie-uren, voltooide taken en prestaties per vak.</p>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <span class="kpi-label">Voltooide taken</span>
+            <strong id="statCompletedTasks" class="kpi-value">0</strong>
+            <span id="statTotalTasksSub" class="kpi-sub">van de 0 taken</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Totale focustijd</span>
+            <strong id="statTotalHours" class="kpi-value">0.0 u</strong>
+            <span id="statSessionCountSub" class="kpi-sub">0 sessies afgerond</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Bibliotheekitems</span>
+            <strong id="statResourceCount" class="kpi-value">0</strong>
+            <span class="kpi-sub">opgeslagen notities</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Beste vakgemiddelde</span>
+            <strong id="statBestSubject" class="kpi-value">-</strong>
+            <span id="statBestSubjectScore" class="kpi-sub">Nog geen cijfers</span>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <h2>Studie-uren per vak (Focus)</h2>
+            <p class="subtitle small">Gebaseerd op voltooide focussessies</p>
+            <div id="chartHoursPerSubject" class="bar-chart-container"></div>
+          </div>
+
+          <div class="card">
+            <h2>Voortgang &amp; gemiddelde per vak</h2>
+            <p class="subtitle small">Taakvoltooiing en gewogen cijfergemiddelde</p>
+            <div id="chartProgressPerSubject" class="bar-chart-container"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. INSTELLINGEN -->
+      <section id="view-settings" class="view">
+        <div class="view-header">
+          <div>
+            <h1>Instellingen</h1>
+            <p class="subtitle">Personaliseer StudyDock en beheer je lokale back-ups.</p>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <h2>Personalisatie &amp; Thema</h2>
+            <form id="settingsForm">
+              <div class="form-group">
+                <label for="studentNameInput">Jouw voornaam (voor begroeting)</label>
+                <input type="text" id="studentNameInput" placeholder="Bijv. Sam">
+              </div>
+              <div class="form-group">
+                <label for="themeSelect">Kleurthema</label>
+                <select id="themeSelect">
+                  <option value="midnight-purple">Midnight Navy &amp; Paars (Standaard)</option>
+                  <option value="deep-indigo">Deep Indigo &amp; Violet</option>
+                  <option value="abyss-cyan">Abyssal Blue &amp; Lavendel</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">Voorkeuren opslaan</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Gegevensbeheer (Lokaal)</h2>
+            <p class="subtitle small">Al je gegevens blijven in je eigen browser staan. Maak hier een JSON-back-up.</p>
+
+            <div class="settings-actions">
+              <div class="action-row">
+                <div>
+                  <strong>Gegevens exporteren</strong>
+                  <p class="muted-text">Download al je taken, cijfers, sessies en notities als JSON-bestand.</p>
+                </div>
+                <button id="exportJsonBtn" class="btn btn-secondary">Exporteer JSON</button>
+              </div>
+
+              <div class="action-row">
+                <div>
+                  <strong>Gegevens importeren</strong>
+                  <p class="muted-text">Herstel een eerder geëxporteerd StudyDock JSON-bestand.</p>
+                </div>
+                <label class="btn btn-secondary file-upload-btn">
+                  Importeer JSON
+                  <input type="file" id="importJsonInput" accept=".json,application/json" hidden>
+                </label>
+              </div>
+
+              <div class="action-row danger-zone">
+                <div>
+                  <strong>Alle lokale gegevens wissen</strong>
+                  <p class="muted-text">Verwijdert permanent alles uit deze browser.</p>
+                </div>
+                <button id="resetAllDataBtn" class="btn btn-danger">Alles wissen</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Herbruikbare datalist voor vaknamen -->
+  <datalist id="subjectSuggestions"></datalist>
+
+  <!-- Bevestigingsmodal -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 id="confirmModalTitle">Bevestigen</h3>
+      <p id="confirmModalMessage">Weet je zeker dat je dit wilt doen?</p>
+      <div class="form-actions">
+        <button id="confirmModalYes" class="btn btn-danger">Bevestigen</button>
+        <button id="confirmModalNo" class="btn btn-ghost">Annuleren</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
